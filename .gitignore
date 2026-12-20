@@ -1,0 +1,13 @@
+# XPPAUT output
+*.dat
+.xpprc
+
+# Octave/MATLAB
+octave-workspace
+*.asv
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*

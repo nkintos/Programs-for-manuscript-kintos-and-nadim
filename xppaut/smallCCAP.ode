@@ -1,0 +1,211 @@
+############################## smallCCAP.ode ##########################
+#
+# 2D model of the CabPK- and MCN1-elicited gastric mill rhythms
+#
+# For CabPK-rhythm
+# Ilts = glts*mlts(vL)*h*(vL-Elts)
+# Imi = gmi*mmi(vL)*(vL-Emi)
+#
+# For MCN1-rhythm
+# Is = gs*s*mmis(vL)*(vL-Es)
+# Ie = ge*z(vL)*(vL-Ee)
+#
+# For both
+# Iccap = gccap*mccap(vL)*(vL-Eccap)
+#
+# Parameter Units  C (microF/cm2,  g (mS/cm2),  v,E,k (mV),  t (msec)
+# Units become (microAmp/cm2) - units of electric current density
+#
+# The default parameters below give the CabPK-elicited rhythm.
+# MCN1-elicited rhythm: gs=10.5, ge=0.3, glts=0, gmi=0
+# CCAP perturbation:    gccap=0.4 (CabPK rhythm), gccap=0.8 (MCN1 rhythm)
+# No pyloric input:     gP=0
+# Maximally forced (p=1) VL-nullcline: gPf=1 (nullclines are drawn at t=0)
+# See README.md for the settings used in each figure.
+#######################################################################
+
+
+# initial conditions
+	init vL=-60, h=1, s=1
+
+
+# Parameters
+	par IextL=0  
+	par maxamp=0  ton=20000  toff=20100
+	
+	par gleakL=1  EleakL=-60
+
+	par IextI=0
+	par gIL=5  EIL=-80
+	par vIL=-30  kIL=5
+	par gleakI=0.75  EleakI=10
+	par gLI=2  ELI=-80
+	par vLI=-30  kLI=5
+	par gP=0.85  EP=-60  gPf=0
+	par per=1000  dur=500
+	par vq=-35  kq=3
+
+	###########################
+	# ILTS parameters
+	par glts=5.9  Elts=-2
+	par vmlts=-48  kmlts=8
+	par vthrh=-53
+	par tauHIh=4000 tauLOh=5000
+	###########################
+	
+	###########################
+	# IMI parameters
+	par gmi=0.8  Emi=0
+	par vmi=-44  kmi=20
+	###########################
+
+
+	##########################
+	# MCN1 parameters
+	par gs=0  Es=0
+		# gs=10.5
+	par vmis=-44  kmis=20
+	par tauHIs=5000  tauLOs=14000
+	par vthrs=-33
+	####################
+	
+	############################
+	# electrical coupling parameters
+	par ge=0  Ee=25
+	# par ge=0.3
+	par zoff=0
+		# for non-voltage-gated coupling
+		# par zoff=1
+	par vz=-35  kz=2
+	#####################
+	
+
+	###########################
+	# ICCAP parameters
+	par gccap=0  Eccap=0
+	par vccap=-44  kccap=20
+		# par gccap=0.4 with CCAP
+		# par gccap=0.8 with MCN1
+	#############################
+				
+
+
+# Functions
+	IinjL(t)=IextL+(maxamp*heav(t-ton)*heav(toff-t))
+	
+	IleakL(x)=gleakL*(x-EleakL)
+
+	IIL(x)=gIL*mIL(u(x))*(x-EIL)
+  	mIL(x)=1/(1+exp((vIL-x)/kIL))
+  	u(x)=unum(x,t)/uden(x,t)
+  	unum(x,t)=IextI+(gleakI*EleakI)+(gLI*mLI(x)*ELI)+(gP*P(x,t)*EP)
+  	uden(x,t)=gleakI+(gLI*mLI(x))+(gP*P(x,t))
+  	mLI(x)=1/(1+exp((vLI-x)/kLI))
+  	P(x,t)=(gPf+(sin((Pi*mod(t,per))/dur)*heav(dur-mod(t,per))))*(q(x))
+	q(x)=1/(1+exp((x-vq)/kq))
+	
+	
+	########################
+	# ILTS functions
+	Ilts(x)=glts*mlts(x)*h*(x-Elts)
+	mlts(x)=1/(1+exp((vmlts-x)/kmlts))
+	tauh(x)=tauHIh+(tauLOh-tauHIh)*heav(vthrh-x)
+	########################
+	
+	########################
+	# IMI functions
+	Imi(x)=gmi*mmi(x)*(x-Emi)
+	mmi(x)=1/(1+exp(-(x-vmi)/kmi))
+	gmicabpk(x)=gmi*mmi(x)
+	########################
+	
+	############################
+	# CabPK-GMR combined functions
+	hmlts(x)=h*mlts(x)
+	############################
+	
+	
+	
+	#############################
+	# MCN1 functions
+	Is(x,t)=gs*s*mmis(x)*(x-Es)
+	mmis(x)=1/(1+exp((vmis-x)/kmis))
+	taus(x)=tauHIs+((tauLOs-tauHIs)*heav(vthrs-x))
+	
+	# extra functions for MCN1
+	Psyn(x,t)=gP*P(x,t)
+	gmmis(x)=gs*mmis(x)
+	smmis(x)=s*mmis(x)
+	gsmmis(x)=gs*s*mmis(x)
+	##############################
+	
+	###########################
+	# Electrical coupling functions
+	Ie(x)=ge*(zoff+((1-zoff)*z(x)))*(x-Ee)
+	z(x)=1/(1+exp((vz-x)/kz))
+	###########################
+	
+	
+	
+	#############################
+	# ICCAP functions
+	Iccap(x)=gccap*mccap(x)*(x-Eccap)
+	mccap(x)=1/(1+exp((vccap-x)/kccap))
+	gmiccap(x)=gccap*mccap(x)
+	##############################
+	
+	##############################
+	# sum of IMI conductances for CabPK rhythm
+	sumgmi(x)=gmicabpk(x)+gmiccap(x)
+	##############################
+	
+	#############################
+	# sum of IMI conductances for MCN1 rhythm
+	sumgmimcn1(x) = gsmmis(x)+gmiccap(x)
+	#############################
+	
+	
+
+# ODEs
+	vL'=IinjL(t)-IleakL(vL)-IIL(vL)-Ilts(vL)-Imi(vL)-Is(vL,t)-Ie(vL)-Iccap(vL)
+	h'=(heav(vthrh-vL)-h)/tauh(vL)
+	s'=(heav(vthrs-vL)-s)/taus(vL)
+	
+	
+
+# Aux Var
+     aux vI=u(vL)
+     aux P=P(vL,t)
+     aux Psyn=Psyn(vL,t)
+     aux mIL=mIL(u(vL))
+     aux mLI=mLI(vL)
+     aux mmis=mmis(vL)
+     aux gmmis=gmmis(vL)
+     aux smmis=smmis(vL)
+     aux gsmmis=gsmmis(vL)
+     ####
+     aux z=z(vL)
+     ####
+     aux mlts=mlts(vL)
+     aux hmlts=hmlts(vL)
+     ###
+     aux mmi=mmi(vL)
+     aux gmicabpk=gmicabpk(vL)
+     ###
+     aux mccap=mccap(vL)
+     aux gmiccap=gmiccap(vL)
+     ###
+     aux sumgmi=sumgmi(vL)
+     ###
+     aux sumgmimcn1=sumgmimcn1(vL)
+     ###
+     aux IinjL=IinjL(t)
+
+
+# settings
+@ total=1e5,dt=5,xlo=-80,xhi=50,ylo=-0.1,yhi=1.1
+@ xplot=vL,yplot=h,method=stiff
+@ maxstor=100000,nmesh=200
+
+
+done
